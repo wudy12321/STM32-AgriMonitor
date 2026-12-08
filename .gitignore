@@ -1,0 +1,45 @@
+# Local connection credentials
+/Project1/User/user_config.h
+**/user_config.local.h
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Keil build output and workstation state
+**/Output/
+**/Objects/
+**/Listings/
+*.uvguix.*
+*.uvgui.*
+*.opt.bak
+*.uvprojx.bak
+*.uvoptx.bak
+*.bak
+*.tmp
+*.o
+*.obj
+*.axf
+*.hex
+*.elf
+*.map
+*.crf
+*.dep
+*.d
+*.lnp
+*.lst
+*.log
+
+# Device dumps and downloaded archives
+*.bin
+*.zip
+
+# Editor and operating-system caches
+.vs/
+.idea/
+__pycache__/
+*.pyc
+Thumbs.db
+Desktop.ini
+.DS_Store
