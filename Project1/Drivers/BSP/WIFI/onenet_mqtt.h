@@ -1,3 +1,6 @@
+﻿/*
+ * 历史课程 MQTT 接口；阅读当前演示时使用 APP/app_onenet.h，避免混淆两套实现。
+ */
 #ifndef __ONENET_MQTT_H
 #define __ONENET_MQTT_H
 

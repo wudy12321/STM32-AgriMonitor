@@ -1,3 +1,6 @@
+﻿/*
+ * 历史网络与天气接口声明；当前环境监测主线使用 APP/app_onenet.h。
+ */
 #ifndef __ESP8266_H
 #define __ESP8266_H
 

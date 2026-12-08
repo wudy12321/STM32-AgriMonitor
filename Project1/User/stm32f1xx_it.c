@@ -1,3 +1,7 @@
+﻿/*
+ * 中断入口模板：保留 ST 原版权声明。当前 SysTick 每毫秒更新 HAL 时间基准，供超时与采样周期使用。
+ * USART1 中断实现在 SYSTEM/usart/usart.c，USART3 中断实现在 BSP/WIFI/esp8266_uart.c。
+ */
 /** 
   ******************************************************************************
   * @file    Templates_LL/Src/stm32F1xx_it.c
@@ -43,7 +47,7 @@
 /******************************************************************************/
 
 /**
-  * @brief  This function handles NMI exception.
+  * @brief  不可屏蔽中断入口；当前函数体为空。
   * @param  None
   * @retval None
   */
@@ -52,59 +56,59 @@ void NMI_Handler(void)
 }
 
 /**
-  * @brief  This function handles Hard Fault exception.
+  * @brief  硬件故障入口；当前停在循环内，方便调试定位。
   * @param  None
   * @retval None
   */
 void HardFault_Handler(void)
 {
-  /* Go to infinite loop when Hard Fault exception occurs */
+  /* 发生硬件故障后停在这里，可暂停调试器查看调用栈和寄存器 */
   while (1)
   {
   }
 }
 
 /**
-  * @brief  This function handles Memory Manage exception.
+  * @brief  内存管理异常入口；当前停在循环内。
   * @param  None
   * @retval None
   */
 void MemManage_Handler(void)
 {
-  /* Go to infinite loop when Memory Manage exception occurs */
+  /* 发生内存管理异常后停在这里 */
   while (1)
   {
   }
 }
 
 /**
-  * @brief  This function handles Bus Fault exception.
+  * @brief  总线访问异常入口；当前停在循环内。
   * @param  None
   * @retval None
   */
 void BusFault_Handler(void)
 {
-  /* Go to infinite loop when Bus Fault exception occurs */
+  /* 发生总线异常后停在这里 */
   while (1)
   {
   }
 }
 
 /**
-  * @brief  This function handles Usage Fault exception.
+  * @brief  非法指令等用法异常入口；当前停在循环内。
   * @param  None
   * @retval None
   */
 void UsageFault_Handler(void)
 {
-  /* Go to infinite loop when Usage Fault exception occurs */
+  /* 发生用法异常后停在这里 */
   while (1)
   {
   }
 }
 
 /**
-  * @brief  This function handles SVCall exception.
+  * @brief  系统服务调用入口；当前裸机演示未使用。
   * @param  None
   * @retval None
   */
@@ -113,7 +117,7 @@ void SVC_Handler(void)
 }
 
 /**
-  * @brief  This function handles Debug Monitor exception.
+  * @brief  调试监控异常入口；当前函数体为空。
   * @param  None
   * @retval None
   */
@@ -122,7 +126,7 @@ void DebugMon_Handler(void)
 }
 
 /**
-  * @brief  This function handles PendSVC exception.
+  * @brief  PendSV 异常入口；当前裸机演示未使用任务切换。
   * @param  None
   * @retval None
   */
@@ -131,13 +135,13 @@ void PendSV_Handler(void)
 }
 
 /**
-  * @brief  This function handles SysTick Handler.
+  * @brief  系统毫秒节拍入口；调用 HAL_IncTick 让 HAL_GetTick 的计数继续增加。
   * @param  None
   * @retval None
   */
 void SysTick_Handler(void)
 {
-    //������1
+    //计数加1
     HAL_IncTick();
 }
 

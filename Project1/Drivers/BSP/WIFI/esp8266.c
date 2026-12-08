@@ -1,6 +1,11 @@
+﻿/*
+ * 历史网络/天气示例，不参与当前 Project1 的传感器演示构建。
+ * 这里保留 PB2 复位脚、HTTP 透传和天气查询；当前 MQTT 主线在 APP/app_onenet.c。
+ */
 #include "esp8266.h"
 #include "cJSON.h"
 
+/* 旧硬件方案通过 PB2 拉低再释放模块复位脚，之后发 AT 确认响应；当前接线不依赖 PB2。 */
 uint8_t ESP8266_HW_Reset(void)
 {
 	ESP8266_RST(0);
@@ -10,6 +15,7 @@ uint8_t ESP8266_HW_Reset(void)
 	return ESP8266_UART_Send_AT_Cmd("AT","OK",1,500);
 }
 
+/* 仅为旧示例配置模块复位 GPIO。 */
 void ESP8266_HW_Init(void)
 {
 
@@ -22,6 +28,7 @@ void ESP8266_HW_Init(void)
 	HAL_GPIO_Init(ESP8266_RST_PORT,&gpio_struct);
 }
 
+/* 旧版阻塞式联网流程：复位、Station 模式、关闭回显、DHCP、连接热点和查询地址。 */
 uint8_t ESP8266_Config(void)
 {
 		while(ESP8266_HW_Reset()){
@@ -81,6 +88,7 @@ uint8_t ESP8266_Config(void)
 		return SUCCESS;
 }
 
+/* 旧示例的统一初始化入口，依次调用串口、复位 GPIO 和网络配置。 */
 uint8_t ESP8266_Init(void)
 {
 	ESP8266_UART_Init();
@@ -89,6 +97,7 @@ uint8_t ESP8266_Init(void)
 	return SUCCESS;
 }
 
+/* 旧版透传请求入口；与下方按 +IPD 长度拼包的 FetchWeather 实现区分开。 */
 void ESP8266_AccessWebSite(void)
 {
 	ESP8266_Enter_Unvarnished();
@@ -97,6 +106,7 @@ void ESP8266_AccessWebSite(void)
 }
 
 
+/* 透传模式把发送的串口字节直接当作 TCP 数据，随后发送 HTTP 天气请求。 */
 void ESP8266_Enter_Unvarnished(void)
 {
 
@@ -134,11 +144,13 @@ void ESP8266_Enter_Unvarnished(void)
 	printf("GET /v3/weather success\r\n");
 }
 
+/* 发送退出透传的 +++ 序列；模块对该序列前后的静默时间有要求。 */
 void ESP8266_Exit_Unvarnished(void)
 {
 	ESP8266_UART_Printf("%s","+++");
 }
 
+/* 旧演示复制固定大小缓冲后解析天气，用完释放 malloc 申请的空间。 */
 void ESP8266_Parse_Result(void)
 {
 	uint8_t * res_buf = malloc(1024);
@@ -161,6 +173,7 @@ void ESP8266_Parse_Result(void)
 
 uint16_t res_idx = 1024;
 
+/* HTTP 头与正文之间是两个连续回车换行；找到后返回正文起点，没找到返回 0xFFFF。 */
 uint16_t find_http_body_start(uint8_t * buf,uint16_t len)
 {
 		for(uint16_t i = 0; i < len - 4; i++)
@@ -173,6 +186,7 @@ uint16_t find_http_body_start(uint8_t * buf,uint16_t len)
     return 0xFFFF;
 }
 
+/* 旧版简易字段提取，仅适合紧凑的字符串值，不是通用 JSON 解析器。 */
 int16_t json_get_string(char * json,char * key,char * out,uint16_t out_len)
 {
 		char tmp[64];
@@ -191,6 +205,7 @@ int16_t json_get_string(char * json,char * key,char * out,uint16_t out_len)
 }
 
 
+/* 从 HTTP 正文提取几个天气字符串并打印，保留作早期解析方式参考。 */
 void parse_amap_weather_simple(uint8_t * buf)
 {
 		printf("准备查找分隔符\r\n");
@@ -226,7 +241,7 @@ void parse_amap_weather_simple(uint8_t * buf)
 }
 
 
-// Decode +IPD payloads across UART fragments, omitting modem notifications.
+/* 从分次收到的 +IPD 数据中抽取 HTTP 载荷，跳过模块自身的提示信息。 */
 typedef struct
 {
     uint8_t prefix;
@@ -237,6 +252,7 @@ typedef struct
     char http[2048];
 } WeatherResponse;
 
+/* 状态机会跨多次接收保留进度：找 +IPD, → 读长度 → 按长度取出载荷并累加。 */
 static uint8_t Weather_Append(WeatherResponse *response,const uint8_t *bytes,uint16_t count)
 {
     static const char prefix[] = "+IPD,";
@@ -280,6 +296,7 @@ static uint8_t Weather_Append(WeatherResponse *response,const uint8_t *bytes,uin
     return SUCCESS;
 }
 
+/* 天气接口用字符串表示数值；转换后检查整串是否为数字，并检查业务范围。 */
 static uint8_t Weather_ParseValue(cJSON *object,const char *name,long minimum,long maximum,long *out)
 {
     cJSON *item = cJSON_GetObjectItem(object,name);
@@ -292,6 +309,7 @@ static uint8_t Weather_ParseValue(cJSON *object,const char *name,long minimum,lo
     return SUCCESS;
 }
 
+/* 用非透传 TCP 请求天气：发 HTTP 请求、拼接 +IPD 载荷、解析温湿度，最后关闭连接。 */
 uint8_t ESP8266_FetchWeather(int16_t *temperature,uint8_t *humidity)
 {
     static WeatherResponse response;
@@ -360,6 +378,7 @@ uint8_t ESP8266_FetchWeather(int16_t *temperature,uint8_t *humidity)
         cJSON_Delete(root);
         break;
     }
+/* 成功或失败都走这里关闭 TCP，并清理旧数据，避免影响后续 AT 交互。 */
 cleanup:
     ESP8266_UART_Send_AT_Cmd("AT+CIPCLOSE",NULL,1,0);
     delay_ms(100);
