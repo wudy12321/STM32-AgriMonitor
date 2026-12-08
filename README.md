@@ -71,6 +71,18 @@ Keil 工程与目标名称均为 `Project1`，主函数位于 `Project1/User/esp
 | `Project1/Output/AT_Test/` | 本机编译产物、下载记录和实测日志，Git 忽略 |
 | `Project1/ESP8266_AT/` | 本机生成的 AT 固件与备份目录，二进制文件和下载归档由 Git 忽略 |
 
+### 源码阅读顺序
+
+项目应用代码已补充中文注释，说明函数用途、参数含义以及关键处理原因。本次补注释的 C/H 文件采用带 BOM 的 UTF-8 保存，便于 Keil 和 GitHub 识别中文；第三方库保留原有注释与许可说明。
+
+1. `Project1/User/esp8266_at_test.c`：启动过程、本地自检、联网和周期采集主循环。
+2. `Project1/Drivers/BSP/DHT11/`、`LIGHT/`、`LED/`：读取传感器、判断有效性及控制板载灯。
+3. `Project1/APP/app_onenet.h`：读数结构与应用接口；再看 `.c` 中的上报、分包解析和指令应答。
+4. `Project1/Drivers/BSP/WIFI/esp8266_uart.c`：中断接收、软件缓冲和主循环取数。
+5. `Project1/Drivers/SYSTEM/`：时钟、延时和调试串口，理解五秒采样与通信超时的时间基准。
+
+旧版 `User/main.c`、天气/MQTT、按键和 OLED 示例已在文件开头标明用途，阅读当前演示时按上述主线进行。
+
 ## 3. 硬件与接线
 
 ### 硬件清单

@@ -1,3 +1,7 @@
+﻿/*
+ * 历史天气与 OLED 示例入口，不是当前 Project1 目标所编译的 main。
+ * 当前演示请从 User/esp8266_at_test.c 阅读；本文件保留为课程学习参考。
+ */
 #include "./SYSTEM/sys/sys.h"
 #include "./SYSTEM/usart/usart.h"
 #include "./SYSTEM/delay/delay.h"
@@ -60,6 +64,7 @@ int main()
         {
             key_held = 0;
         }
+        /* 中断只记录按下事件，在主循环延时去抖；key_held 防止长按时重复翻转。 */
         if(key_press_pending)
         {
             delay_ms(20);
@@ -73,6 +78,7 @@ int main()
             }
         }		
         //控制上传节奏
+        /* 用主循环次数控制天气请求间隔；网络等待也占时间，所以不是精确的六十秒定时。 */
         if(weather_count>=600)
         {
             if(ESP8266_FetchWeather(&temp,&humi)==SUCCESS)
@@ -87,6 +93,7 @@ int main()
             weather_count = 0;
         }
         weather_count++;
+        /* 只有曾成功获取天气后才上报，避免上电初值 0 被误认为有效天气。 */
         if(delay_count>=20)
         {
             if(weather_valid) ONENET_Pub(temp,humi,led_state);

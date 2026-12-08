@@ -1,13 +1,16 @@
+ï»¿/*
+ * å†å² OLED çš„ I2C1 é©±åŠ¨æ¥å£ï¼Œg_i2c_handle ä¿å­˜ HAL é…ç½®å’ŒçŠ¶æ€ã€‚
+ */
 #ifndef __I2C_H
 #define __I2C_H
 
-//ÒıÈë»ù´¡ÒÀÀµ
+//å¼•å…¥åŸºç¡€ä¾èµ–
 #include "./SYSTEM/sys/sys.h"
 
-//¶¨Òå¾ä±ú
+//å®šä¹‰å¥æŸ„
 extern I2C_HandleTypeDef g_i2c_handle;
 
-//³õÊ¼»¯
+//åˆå§‹åŒ–
 void I2C_Init(void);
 
 #endif

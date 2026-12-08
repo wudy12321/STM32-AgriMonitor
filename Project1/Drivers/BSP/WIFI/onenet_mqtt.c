@@ -1,3 +1,8 @@
+﻿/*
+ * 历史课程 MQTT 实现，不是当前 Project1 使用的应用层。
+ * 旧字段 Hum、Led、led 的大小写与当前 Humi、LED 不同，请勿直接用于当前物模型。
+ * 旧版只等待 AT 指令结果；当前版本在 APP/app_onenet.c 中另行检查平台应答并处理分包。
+ */
 #include "onenet_mqtt.h"
 
 //定义初始化方法
@@ -110,6 +115,7 @@ void ONENET_Sub(void)
 void ONENET_Process_CMD(uint8_t * isUpdate)
 {
 	//获取读取到内容
+    /* 下方是旧课程消息示意，不能当作当前设备参数或完整分包处理逻辑。 */
     //:+MQTTSUBRECV:0,"$sys/2Du4tk4f2G/Test1/thing/property/set",62,{"id":"1","version":"1.0","params":{"Alarm":false,"Led":true}}
     const char * buf = (const char *)ESP8266_UART_RX_Get_Frame();
     

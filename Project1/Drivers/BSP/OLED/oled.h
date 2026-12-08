@@ -1,35 +1,38 @@
+ï»¿/*
+ * å†å² OLED æ˜¾ç¤ºæ¥å£ï¼›DEV_ADDRESS ä¸º HAL ä½¿ç”¨çš„å·¦ç§»åä¸€å­—èŠ‚åœ°å€ï¼Œ0x78 å¯¹åº”ä¸ƒä½åœ°å€ 0x3Cã€‚
+ */
 #ifndef __OLED_H
 #define __OLED_H
 
-//ÒıÈëi2c
+//å¼•å…¥i2c
 #include "i2c.h"
 
-//¶¨ÒåÉè±¸µØÖ·
+//å®šä¹‰è®¾å¤‡åœ°å€
 #define DEV_ADDRESS 0x78
-//¶¨Òå¿ØÖÆ×Ö½Ú:ÃüÁîÄ£Ê½
+//å®šä¹‰æ§åˆ¶å­—èŠ‚:å‘½ä»¤æ¨¡å¼
 #define CMD_MODE 0x00
-//¶¨Òå¿ØÖÆ×Ö½Ú:Êı¾İÄ£Ê½
+//å®šä¹‰æ§åˆ¶å­—èŠ‚:æ•°æ®æ¨¡å¼
 #define DATA_MODE 0x40
 
-//³õÊ¼»¯
+//åˆå§‹åŒ–
 void OLED_Init(void);
-//ÅäÖÃµØÖ·
+//é…ç½®åœ°å€
 void OLED_SetPointer(uint8_t page,uint8_t col);
-//ÇåÆÁ
+//æ¸…å±
 void OLED_Clear(void);
-//ÏÔÊ¾·½¿é
+//æ˜¾ç¤ºæ–¹å—
 void OLED_ShowTest(void);
-//ÏÔÊ¾²âÊÔ×Ö·û
-//x:×Ö·ûÁĞ(0-15)  y:×Ö·ûÒ³(0-3)
+//æ˜¾ç¤ºæµ‹è¯•å­—ç¬¦
+//x:å­—ç¬¦åˆ—(0-15)  y:å­—ç¬¦é¡µ(0-3)
 void OLED_ShowTestChar(uint8_t x,uint8_t y);
-//ÏÔÊ¾ascii×Ö·û´®
+//æ˜¾ç¤ºasciiå­—ç¬¦ä¸²
 void OLED_ShowString(uint8_t x,uint8_t y,uint8_t * str);
-//ÏÔÊ¾Êı×Ö
+//æ˜¾ç¤ºæ•°å­—
 void OLED_ShowNum(uint8_t x,uint8_t y,uint32_t num);
-//ÏÔÊ¾ºº×Ö
-//index: Ö¸¶¨ÒªÏÔÊ¾ºº×ÖµÄÊı×éË÷Òı
+//æ˜¾ç¤ºæ±‰å­—
+//index: æŒ‡å®šè¦æ˜¾ç¤ºæ±‰å­—çš„æ•°ç»„ç´¢å¼•
 void OLED_ShowChinese(uint8_t x,uint8_t y,uint8_t index);
-//ÏÔÊ¾Í¼Æ¬
+//æ˜¾ç¤ºå›¾ç‰‡
 void OLED_ShowBMP_DZ(uint8_t col,uint8_t page);
 
 #endif
