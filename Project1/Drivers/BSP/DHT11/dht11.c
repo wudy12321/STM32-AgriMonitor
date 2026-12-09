@@ -110,15 +110,6 @@ static uint8_t DHT11_ReadByteChecked(uint8_t *value)
     return SUCCESS;
 }
 
-/* 兼容旧示例的读字节接口；它不向调用方报告错误，完整采集使用下面的 ReadData。 */
-uint8_t DHT11_ReadByte(void)
-{
-    uint8_t value = 0;
-
-    DHT11_ReadByteChecked(&value);
-    return value;
-}
-
 /* temp、humi 是输出地址；仅返回 SUCCESS 时才更新二者，失败时保留原值。 */
 uint8_t DHT11_ReadData(uint8_t *temp, uint8_t *humi)
 {

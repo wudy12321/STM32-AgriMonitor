@@ -1,149 +1,150 @@
 ﻿/*
- * 历史天气与 OLED 示例入口，不是当前 Project1 目标所编译的 main。
- * 当前演示请从 User/esp8266_at_test.c 阅读；本文件保留为课程学习参考。
+ * 当前 Project1 工程的主程序，从这里开始阅读。
+ * 流程：初始化硬件 → 本地采集自检 → 连接热点和 OneNET → 周期上报并处理 LED 指令。
  */
 #include "./SYSTEM/sys/sys.h"
-#include "./SYSTEM/usart/usart.h"
 #include "./SYSTEM/delay/delay.h"
-//引入按键
-#include "./BSP/KEY/key.h"
+#include "./SYSTEM/usart/usart.h"
+#include "./BSP/WIFI/esp8266_uart.h"
+#include "./BSP/DHT11/dht11.h"
+#include "./BSP/LIGHT/light.h"
+#include "./BSP/LED/led.h"
+#include "../APP/app_onenet.h"
+#include "user_config.h"
 
-//引入OLED
-#include "./BSP/OLED/oled.h"
-//引入ONENET
-#include "./BSP/WIFI/onenet_mqtt.h"
-
-//OLED显示固定模板内容
-void OLED_ShowInfo(void);
-//OLED更新显示数据
-void OLED_UpdateInfo(int16_t temp,uint8_t humi,uint8_t led);
-
-int main()
+/* 分别采集温湿度和光照；有效标志供上报函数判断，失败的读数不会作为新数据上传。 */
+static void ReadAndPrintSensors(EnvironmentReading *reading)
 {
-    //框架初始化
-    HAL_Init();
-    //时钟源配置，总线时钟分频配置
-    sys_stm32_clock_init(RCC_PLL_MUL9);
-    //延时函数初始化
-    delay_init(72);
-    //串口外设初始化，用于打印提示信息
-    usart_init(115200);
-	
-    //初始化按键
-    KEY_Init();
-		//KEY_IT_Init();
-    //初始化Led
-    LED_Init();
-
-    //初始化OLED
-    OLED_Init();
-    OLED_Clear();
-    //显示模板内容
-    OLED_ShowInfo();
-
-
-    //初始化，并连接onenet服务器
-    ONENET_Init();
-    //订阅下发指令
-    ONENET_Sub();
-
-    //定义温度湿度变量
-    int16_t temp = 0;
-    uint8_t humi = 0;
-    uint8_t weather_valid = 0;
-
-    //定义变量控制上传频率
-    uint16_t delay_count = 20;
-    uint16_t weather_count = 600;
-    uint8_t key_held = 0;
-    printf("PA12 ready: toggle PA0 LED\r\n");
-		
-    while(1)
+    reading->dht_valid = DHT11_ReadData(&reading->temperature, &reading->humidity) == SUCCESS;
+    if (reading->dht_valid)
     {
-        if(HAL_GPIO_ReadPin(GPIOA,GPIO_PIN_12)==GPIO_PIN_SET)
-        {
-            key_held = 0;
-        }
-        /* 中断只记录按下事件，在主循环延时去抖；key_held 防止长按时重复翻转。 */
-        if(key_press_pending)
-        {
-            delay_ms(20);
-            key_press_pending = 0;
-            if(!key_held && HAL_GPIO_ReadPin(GPIOA,GPIO_PIN_12)==GPIO_PIN_RESET)
-            {
-                key_held = 1;
-                LED_Toggle();
-                OLED_UpdateInfo(temp,humi,led_state);
-                printf("PA12 pressed, LED=%s\r\n",led_state ? "ON" : "OFF");
-            }
-        }		
-        //控制上传节奏
-        /* 用主循环次数控制天气请求间隔；网络等待也占时间，所以不是精确的六十秒定时。 */
-        if(weather_count>=600)
-        {
-            if(ESP8266_FetchWeather(&temp,&humi)==SUCCESS)
-            {
-                weather_valid = 1;
-                OLED_UpdateInfo(temp,humi,led_state);
-            }
-            else
-            {
-                printf("Gaode weather read failed; retry in about 60 seconds\r\n");
-            }
-            weather_count = 0;
-        }
-        weather_count++;
-        /* 只有曾成功获取天气后才上报，避免上电初值 0 被误认为有效天气。 */
-        if(delay_count>=20)
-        {
-            if(weather_valid) ONENET_Pub(temp,humi,led_state);
-            delay_count = 0;
-        }
-
-        delay_count++;
-        //按固定频率获取下发指令，并解析
-        uint8_t isUpdate = 0;
-        ONENET_Process_CMD(&isUpdate);
-
-        //如果解析指令之后，更新了设备（led,beep）状态
-        if(isUpdate)
-        {
-            //更新显示屏内容
-            OLED_UpdateInfo(temp,humi,led_state);
-        }
-				
-				delay_ms(100);
+        printf("[DHT11 PASS] Temp=%u C, Humi=%u %%RH\r\n",
+               (unsigned int)reading->temperature, (unsigned int)reading->humidity);
+    }
+    else
+    {
+        printf("[DHT11 FAIL] Check PB0, 3.3V and GND\r\n");
+    }
+    reading->light_valid = Light_ReadRaw(&reading->light) == SUCCESS;
+    if (reading->light_valid)
+    {
+        printf("[LIGHT PASS] ADC=%u on PA1, averaged over 8 samples\r\n",
+               (unsigned int)reading->light);
+    }
+    else
+    {
+        printf("[LIGHT FAIL] ADC reading failed\r\n");
     }
 }
 
-//OLED显示固定模板内容
-void OLED_ShowInfo(void)
+int main(void)
 {
-	//温(0) 湿(1) 度(2) 台(3) 灯(4) 亮(5) 灭(6) ℃(7) ：(8)
-	OLED_ShowChinese(0,0,0); //温
-	OLED_ShowChinese(1,0,2); //度
-	OLED_ShowChinese(2,0,8); //：
-	OLED_ShowString(6,0,(uint8_t*)"  ");
-	OLED_ShowChinese(5,0,7); // ℃
-	
-	OLED_ShowChinese(0,1,1); //湿
-	OLED_ShowChinese(1,1,2); //度
-	OLED_ShowChinese(2,1,8); //：
-	OLED_ShowString(6,1,(uint8_t*)"  ");
-	OLED_ShowString(9,1,(uint8_t *)"%"); //%
-	
-	OLED_ShowChinese(0,2,3); //台
-	OLED_ShowChinese(1,2,4); //灯
-	OLED_ShowChinese(2,2,8); //：
-	OLED_ShowString(6,2,(uint8_t*)"  "); //亮/灭
-}
-//OLED更新显示数据
-void OLED_UpdateInfo(int16_t temp,uint8_t humi,uint8_t led)
-{
-	char value[8];
-    snprintf(value,sizeof(value),"%4d",temp);
-    OLED_ShowString(6,0,(uint8_t *)value);
-	snprintf(value,sizeof(value),"%3u",humi);
-    OLED_ShowString(6,1,(uint8_t *)value);
-	OLED_ShowChinese(3,2,led?5:6); //亮/灭
+    /* 编译时把本地配置拼成 AT 指令；密码与 Token 只填在 Git 忽略的 user_config.h。 */
+    char join_command[] = "AT+CWJAP=\"" WIFI_SSID "\",\"" WIFI_PWD "\"";
+    char mqtt_configuration[] = "AT+MQTTUSERCFG=0,1,\"" ONENET_DEVICE_NAME
+                                "\",\"" ONENET_PROID "\",\"" ONENET_ACCESS_KEY
+                                "\",0,0,\"\"";
+    char mqtt_connection[128];
+    EnvironmentReading reading = {0};
+    uint8_t startup_sample;
+    uint8_t flash;
+    uint32_t last_sample;
+
+    /* 先启用 HAL 毫秒节拍，再把 8 MHz 外部晶振经 PLL 配成 72 MHz 系统时钟。 */
+    HAL_Init();
+    sys_stm32_clock_init(RCC_PLL_MUL9);
+    delay_init(72);
+    usart_init(115200);
+    LED_Init();
+
+    printf("\r\nSTM32 environment and LED test started\r\n");
+    printf("[LED TEST] PC13 active-low, flashing three times\r\n");
+    /* PC13 低电平亮：闪三次用于确认程序已启动，之后保持关灯等待云端控制。 */
+    for (flash = 0; flash < 3; flash++)
+    {
+        LED_On();
+        delay_ms(200);
+        LED_Off();
+        delay_ms(200);
+    }
+    /* USART1 给电脑打印日志，USART3 与 ESP8266 通信，两路都是 115200、8N1。 */
+    ESP8266_UART_Init();
+    DHT11_Init();
+    if (Light_Init() != SUCCESS)
+    {
+        printf("[LIGHT FAIL] ADC initialization failed\r\n");
+    }
+    printf("UART1 PA9 debug, UART3 PB10/PB11 ESP8266, 115200 8N1\r\n");
+    printf("DHT11 DAT PB0, light AO PA1, modules powered from 3.3V\r\n");
+    /* 给传感器留出上电稳定时间，再连续取三组读数，方便先排查接线问题。 */
+    delay_ms(2000);
+    for (startup_sample = 0; startup_sample < 3; startup_sample++)
+    {
+        ReadAndPrintSensors(&reading);
+        delay_ms(2500);
+    }
+
+    /* 以下 while 在启动阶段失败会重试；AT 超时由 AppOneNet_Command 控制。 */
+    while (AppOneNet_Command("AT", 3000) != SUCCESS)
+    {
+        delay_ms(2000);
+    }
+    while (AppOneNet_Command("AT+RST", 3000) != SUCCESS)
+    {
+        delay_ms(2000);
+    }
+    delay_ms(2000);
+    AppOneNet_Command("AT+GMR", 3000);
+    /* 关闭模块回显，后续返回信息更清楚，也避免凭据随 AT 回显进入日志。 */
+    while (AppOneNet_Command("ATE0", 3000) != SUCCESS)
+    {
+        delay_ms(2000);
+    }
+    /* Station 模式：ESP8266 作为客户端连接手机热点，而不是自己建立热点。 */
+    while (AppOneNet_Command("AT+CWMODE=1", 3000) != SUCCESS)
+    {
+        delay_ms(2000);
+    }
+    printf("Connecting to Wi-Fi SSID %s\r\n", WIFI_SSID);
+    while (AppOneNet_Command(join_command, 20000) != SUCCESS)
+    {
+        delay_ms(5000);
+    }
+    AppOneNet_Command("AT+CWJAP?", 3000);
+    AppOneNet_Command("AT+CIFSR", 3000);
+    /* 配置 MQTT 身份：设备名对应 client ID，产品 ID 对应用户名，Token 对应密码。 */
+    printf("Connecting to OneNET product %s device %s\r\n", ONENET_PROID, ONENET_DEVICE_NAME);
+    while (AppOneNet_Command(mqtt_configuration, 3000) != SUCCESS)
+    {
+        delay_ms(5000);
+    }
+    snprintf(mqtt_connection, sizeof(mqtt_connection),
+             "AT+MQTTCONN=0,\"%s\",%u,1",
+             ONENET_MQTT_TCP_SERVER, (unsigned int)ONENET_MQTT_TCP_PORT);
+    while (AppOneNet_Command(mqtt_connection, 30000) != SUCCESS)
+    {
+        delay_ms(5000);
+    }
+    /* 同时订阅“上报结果”和“属性设置”，才能确认数据入云并接收开关灯指令。 */
+    while (AppOneNet_Subscribe() != SUCCESS)
+    {
+        delay_ms(5000);
+    }
+    printf("[READY] OneNET telemetry and LED control subscriptions established\r\n");
+
+    /* 让进入主循环后的第一轮立即采样；无符号减法也能处理毫秒计数器的一次回绕。 */
+    last_sample = HAL_GetTick() - 5000;
+    while (1)
+    {
+        /* 每轮先处理云端数据和待发送应答，不必等到下一次五秒采样才处理开关灯。 */
+        AppOneNet_Service();
+        if ((uint32_t)(HAL_GetTick() - last_sample) >= 5000)
+        {
+            /* 约每五秒采集并上报；网络等待是阻塞式的，实际周期可能更长。 */
+            last_sample = HAL_GetTick();
+            ReadAndPrintSensors(&reading);
+            AppOneNet_Publish(&reading);
+        }
+        delay_ms(10);
+    }
 }

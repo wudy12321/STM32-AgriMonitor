@@ -50,16 +50,16 @@ flowchart LR
 Project1/Projects/MDK/Project1.uvprojx
 ```
 
-Keil 工程与目标名称均为 `Project1`，主函数位于 `Project1/User/esp8266_at_test.c`，包含传感器采集、云端上报和 LED 控制功能。
+Keil 工程与目标名称均为 `Project1`，主函数位于 `Project1/User/main.c`，包含传感器采集、云端上报和 LED 控制功能。
 
-`Project1/Projects/MDK/base_hal_proj_temp.uvprojx` 和 `Project1/User/main.c` 对应早期示例逻辑。复现本文功能时使用上方列出的工程入口。
+仓库只保留当前环境采集、OneNET 上报和 LED 控制工程。HAL/CMSIS 是构建这些功能所需的底层依赖，HAL 仅保留当前目标使用的模块。
 
 | 路径 | 内容 |
 | --- | --- |
 | `README.md` | 项目说明 |
 | `Project1/docs/images/` | 云平台截图与实物照片 |
 | `tools/prepare_esp8266_at.py` | 从官方镜像生成 GPIO1/GPIO3 串口配置的 AT 固件 |
-| `Project1/User/esp8266_at_test.c` | 初始化、联网流程、采样与主循环 |
+| `Project1/User/main.c` | 初始化、联网流程、采样与主循环 |
 | `Project1/User/user_config.example.h` | 可提交的接入配置模板 |
 | `Project1/User/user_config.h` | 本机接入配置，由模板复制后填写，Git 忽略 |
 | `Project1/APP/app_onenet.c/.h` | AT 交互、MQTT 消息接收、属性上报、LED 指令处理和应答 |
@@ -67,6 +67,8 @@ Keil 工程与目标名称均为 `Project1`，主函数位于 `Project1/User/esp
 | `Project1/Drivers/BSP/LIGHT/` | 光敏模块 ADC 驱动 |
 | `Project1/Drivers/BSP/LED/` | PC13 板载 LED 驱动 |
 | `Project1/Drivers/BSP/WIFI/esp8266_uart.c` | USART3 收发与接收缓冲 |
+| `Project1/Drivers/CMSIS/` | Cortex-M3 与 STM32F103xB 的核心、器件定义和启动代码 |
+| `Project1/Drivers/STM32F1xx_HAL_Driver/` | 当前 ADC、UART、GPIO、时钟等功能的精简 HAL 依赖 |
 | `Project1/Drivers/SYSTEM/delay/` | 延时实现，裸机微秒延时使用 DWT，保持 HAL 系统节拍运行 |
 | `Project1/Output/AT_Test/` | 本机编译产物、下载记录和实测日志，Git 忽略 |
 | `Project1/ESP8266_AT/` | 本机生成的 AT 固件与备份目录，二进制文件和下载归档由 Git 忽略 |
@@ -75,13 +77,11 @@ Keil 工程与目标名称均为 `Project1`，主函数位于 `Project1/User/esp
 
 项目应用代码已补充中文注释，说明函数用途、参数含义以及关键处理原因。本次补注释的 C/H 文件采用带 BOM 的 UTF-8 保存，便于 Keil 和 GitHub 识别中文；第三方库保留原有注释与许可说明。
 
-1. `Project1/User/esp8266_at_test.c`：启动过程、本地自检、联网和周期采集主循环。
+1. `Project1/User/main.c`：启动过程、本地自检、联网和周期采集主循环。
 2. `Project1/Drivers/BSP/DHT11/`、`LIGHT/`、`LED/`：读取传感器、判断有效性及控制板载灯。
 3. `Project1/APP/app_onenet.h`：读数结构与应用接口；再看 `.c` 中的上报、分包解析和指令应答。
 4. `Project1/Drivers/BSP/WIFI/esp8266_uart.c`：中断接收、软件缓冲和主循环取数。
 5. `Project1/Drivers/SYSTEM/`：时钟、延时和调试串口，理解五秒采样与通信超时的时间基准。
-
-旧版 `User/main.c`、天气/MQTT、按键和 OLED 示例已在文件开头标明用途，阅读当前演示时按上述主线进行。
 
 ## 3. 硬件与接线
 
