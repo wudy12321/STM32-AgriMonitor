@@ -399,9 +399,9 @@
               <FilePath>..\..\User\stm32f1xx_it.c</FilePath>
             </File>
             <File>
-              <FileName>esp8266_at_test.c</FileName>
+              <FileName>main.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\User\esp8266_at_test.c</FilePath>
+              <FilePath>..\..\User\main.c</FilePath>
             </File>
             <File>
               <FileName>system_stm32f1xx.c</FileName>

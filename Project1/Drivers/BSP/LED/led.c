@@ -37,9 +37,3 @@ void LED_Off(void)
 		led_state = 0;
 }
 
-/* 翻转引脚电平，也同步翻转软件状态；旧示例按键控制会用到。 */
-void LED_Toggle(void)
-{
-    HAL_GPIO_TogglePin(GPIOC,GPIO_PIN_13);
-		led_state = !led_state;
-}

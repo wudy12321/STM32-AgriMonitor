@@ -1,5 +1,6 @@
 ﻿/*
- * ESP8266 串口接口。当前 OneNET 应用使用 Printf 发指令、RX_Read 消费接收字节。
+ * ESP8266 串口接口：USART3，PB10 发送、PB11 接收，115200、8N1。
+ * 主循环用 Printf 发指令，用 RX_Read 取走中断收到的数据，应用层负责拼接 MQTT 消息。
  */
 #ifndef __ESP8266_UART_H
 #define __ESP8266_UART_H
@@ -9,31 +10,15 @@
 #include "stdarg.h"
 #include "string.h"
 
-/* 接收容量包含结尾的 0；接收块与 MQTT 消息边界并不一定相同。 */
+/* 接收缓冲容量包含结尾的 0；串口接收块不等同于完整 MQTT 消息。 */
 #define UART_RX_BUF_SIZE 2048
 #define UART_TX_BUF_SIZE 512
 
+/* 配置 USART3，并启动基于空闲事件和中断的接收。 */
 void ESP8266_UART_Init(void);
-
-/* 按 printf 格式组装后阻塞发送到 ESP8266，不是打印到电脑调试串口。 */
-void ESP8266_UART_Printf(char * fmt,...);
-
-uint8_t ESP8266_UART_Send_AT_Cmd(
-	char * cmd,
-	char * ack,
-	uint16_t delaytime,
-	uint16_t timeout
-);
-
-/* Reset 会丢弃尚未处理的数据；新应用不在每条 AT 指令前清掉 MQTT 字节流。 */
-void ESP8266_UART_RX_BUF_Reset(void);
-/* 返回实际取出的字节数；调用方按长度处理，输出本身不承诺以字符串 0 结尾。 */
+/* 将格式化文本阻塞发送给 ESP8266，不是打印到电脑的调试串口。 */
+void ESP8266_UART_Printf(char *fmt,...);
+/* 最多取出 capacity 字节，返回实际长度；out 需有效，输出不保证以字符串 0 结尾。 */
 uint16_t ESP8266_UART_RX_Read(uint8_t *out,uint16_t capacity);
 
-uint8_t * ESP8266_UART_RX_Get_Frame(void);
-
-uint16_t ESP8266_UART_RX_Get_Frame_Len(void);
-
 #endif
-	
-	

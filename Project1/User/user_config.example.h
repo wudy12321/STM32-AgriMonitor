@@ -20,7 +20,4 @@
 #define ONENET_MQTT_TCP_PORT   1883
 #define ONENET_MQTT_KEEP_ALIVE 60
 
-/* 仅历史天气示例使用；当前传感器采集与 OneNET 演示不需要配置天气接口。 */
-#define WEATHER_API_KEY "YOUR_WEATHER_API_KEY"
-
 #endif

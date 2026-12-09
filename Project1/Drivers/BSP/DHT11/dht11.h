@@ -31,8 +31,6 @@ void DHT11_Start(void);
 //校验从机响应
 uint8_t DHT11_Check(void);
 
-//读取单个字节
-uint8_t DHT11_ReadByte(void);
 //读取一组整数温湿度：temp 和 humi 是输出指针，SUCCESS 表示有效，ERROR 表示失败
 uint8_t DHT11_ReadData(uint8_t * temp,uint8_t * humi);
 
